@@ -44,3 +44,37 @@ describe('fetchTopRatedShows', () => {
     await expect(fetchTopRatedShows()).rejects.toThrow('Unexpected response format')
   })
 })
+
+describe('searchShows', () => {
+  it('encodes the query in the search URL', async () => {
+    const fetchMock = stubFetch([])
+    const { searchShows } = await loadApi()
+
+    await searchShows('the office')
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://api.tvmaze.com/search/shows?q=the%20office',
+      expect.anything(),
+    )
+  })
+
+  it('returns the shows in the API order', async () => {
+    stubFetch([
+      { score: 0.9, show: { id: 2, name: 'B' } },
+      { score: 0.5, show: { id: 1, name: 'A' } },
+    ])
+    const { searchShows } = await loadApi()
+
+    await expect(searchShows('x')).resolves.toEqual([
+      { id: 2, name: 'B' },
+      { id: 1, name: 'A' },
+    ])
+  })
+
+  it('skips results without a show object', async () => {
+    stubFetch([{ score: 1 }, null, { score: 0.5, show: { id: 1, name: 'A' } }])
+    const { searchShows } = await loadApi()
+
+    await expect(searchShows('x')).resolves.toEqual([{ id: 1, name: 'A' }])
+  })
+})

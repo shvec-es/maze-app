@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App.jsx'
 
@@ -88,4 +88,134 @@ describe('App', () => {
     expect(alert).toHaveTextContent('Failed to load shows')
     expect(screen.queryByRole('article')).not.toBeInTheDocument()
   })
+})
+
+describe('Search', () => {
+  const topShows = Array.from({ length: 25 }, (_, i) => makeShow(i + 1, 5 + i / 10))
+
+  // Routes the top-rated request and search requests to different mock responses.
+  function mockApi(searchResponse) {
+    const fetchMock = vi.fn((url) => {
+      if (url.includes('/search/shows')) return Promise.resolve(searchResponse(url))
+      return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(topShows) })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    return fetchMock
+  }
+
+  function okResponse(body) {
+    return { ok: true, status: 200, json: () => Promise.resolve(body) }
+  }
+
+  function search(text) {
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search shows by title' }), {
+      target: { value: text },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }))
+  }
+
+  it('renders the search form above the catalog', async () => {
+    mockApi(() => okResponse([]))
+    render(<App />)
+
+    const form = screen.getByRole('search')
+    const firstCard = (await screen.findAllByRole('article'))[0]
+    expect(within(form).getByRole('searchbox')).toBeInTheDocument()
+    expect(within(form).getByRole('button', { name: 'Search' })).toBeInTheDocument()
+    expect(form.compareDocumentPosition(firstCard) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('shows all found shows for the query', async () => {
+    const found = [makeShow(201, 7), makeShow(202, null), makeShow(203, 6)]
+    const fetchMock = mockApi(() => okResponse(found.map((show) => ({ score: 1, show }))))
+    render(<App />)
+    await screen.findAllByRole('article')
+
+    search('  girls  ')
+
+    await screen.findByText('Show 201')
+    const cards = screen.getAllByRole('article')
+    expect(cards).toHaveLength(3)
+    expect(within(cards[1]).getByRole('heading')).toHaveTextContent('Show 202')
+    expect(screen.queryByText('Show 25')).not.toBeInTheDocument()
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      'https://api.tvmaze.com/search/shows?q=girls',
+      expect.anything(),
+    )
+  })
+
+  it('shows a message when nothing is found', async () => {
+    mockApi(() => okResponse([]))
+    render(<App />)
+    await screen.findAllByRole('article')
+
+    search('zzqqxx')
+
+    expect(await screen.findByTestId('no-results')).toHaveTextContent('No shows found for "zzqqxx".')
+    expect(screen.queryByRole('article')).not.toBeInTheDocument()
+  })
+
+  it('returns to the top-rated catalog when an empty query is submitted', async () => {
+    mockApi(() => okResponse([]))
+    render(<App />)
+    await screen.findAllByRole('article')
+    search('zzqqxx')
+    await screen.findByTestId('no-results')
+
+    search('')
+
+    expect(await screen.findAllByRole('article')).toHaveLength(20)
+    expect(screen.queryByTestId('no-results')).not.toBeInTheDocument()
+  })
+
+  it('shows an error message when the search request fails', async () => {
+    mockApi(() => ({ ok: false, status: 500, json: () => Promise.resolve(null) }))
+    render(<App />)
+    await screen.findAllByRole('article')
+
+    search('girls')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('500')
+    expect(screen.queryByRole('article')).not.toBeInTheDocument()
+  })
+
+  it('retries the same query after a failed search', async () => {
+    let calls = 0
+    const found = makeShow(201, 7)
+    mockApi(() => {
+      calls += 1
+      return calls === 1
+        ? { ok: false, status: 500, json: () => Promise.resolve(null) }
+        : okResponse([{ score: 1, show: found }])
+    })
+    render(<App />)
+    await screen.findAllByRole('article')
+    search('girls')
+    await screen.findByRole('alert')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }))
+
+    expect(await screen.findByText('Show 201')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('shows the top-rated catalog again when the search field is cleared', async () => {
+    mockApi(() => okResponse([]))
+    render(<App />)
+    await screen.findAllByRole('article')
+    search('zzqqxx')
+    await screen.findByTestId('no-results')
+
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: '' } })
+
+    expect(await screen.findAllByRole('article')).toHaveLength(20)
+    expect(screen.queryByTestId('no-results')).not.toBeInTheDocument()
+  })
+})
+
+it('shows a message when the top-rated list is empty', async () => {
+  mockFetchResponse([])
+  render(<App />)
+
+  expect(await screen.findByTestId('no-results')).toHaveTextContent('No shows to display.')
 })
