@@ -1,1 +1,17 @@
 @import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Page background and native controls follow the theme class on <html>,
+   so a saved dark theme is dark before React renders. */
+@layer base {
+  html {
+    background-color: var(--color-slate-50);
+    color-scheme: light;
+  }
+
+  html.dark {
+    background-color: var(--color-slate-900);
+    color-scheme: dark;
+  }
+}

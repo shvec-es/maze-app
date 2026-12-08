@@ -5,6 +5,16 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>TV Shows Catalog</title>
+    <script>
+      // Apply the saved theme before the first paint so a dark page does not flash light.
+      try {
+        if (localStorage.getItem('theme') === 'dark') {
+          document.documentElement.classList.add('dark')
+        }
+      } catch {
+        // localStorage is unavailable: keep the default light theme.
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

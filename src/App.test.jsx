@@ -88,6 +88,13 @@ describe('App', () => {
     expect(alert).toHaveTextContent('Failed to load shows')
     expect(screen.queryByRole('article')).not.toBeInTheDocument()
   })
+
+  it('shows the theme switch in the page header', () => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
+    render(<App />)
+    const header = screen.getByRole('banner')
+    expect(within(header).getByRole('switch', { name: 'Dark theme' })).toBeInTheDocument()
+  })
 })
 
 describe('Search', () => {

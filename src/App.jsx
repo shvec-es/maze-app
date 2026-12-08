@@ -4,6 +4,7 @@ import ErrorMessage from './components/ErrorMessage.jsx'
 import Loader from './components/Loader.jsx'
 import SearchForm from './components/SearchForm.jsx'
 import ShowCard from './components/ShowCard.jsx'
+import ThemeToggle from './components/ThemeToggle.jsx'
 
 export default function App() {
   const [query, setQuery] = useState('')
@@ -41,14 +42,17 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-900 text-slate-100">
+    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-900 dark:text-slate-100">
       <main className="mx-auto max-w-7xl px-4 py-8">
-        <h1 className="mb-8 text-3xl font-bold">TV Shows Catalog</h1>
+        <header className="mb-8 flex items-center justify-between gap-4">
+          <h1 className="text-3xl font-bold">TV Shows Catalog</h1>
+          <ThemeToggle />
+        </header>
         <SearchForm onSearch={handleSearch} />
         {status === 'loading' && <Loader />}
         {status === 'error' && <ErrorMessage error={error} />}
         {status === 'success' && shows.length === 0 && (
-          <p data-testid="no-results" className="py-24 text-center text-slate-400">
+          <p data-testid="no-results" className="py-24 text-center text-slate-600 dark:text-slate-400">
             {query ? `No shows found for "${query}".` : 'No shows to display.'}
           </p>
         )}
