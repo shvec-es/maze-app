@@ -593,3 +593,38 @@ None
 - Натиснула Esc: вікно закрилось, фокус на кнопці картки Breaking Bad, `overflow` і `padding-right` на `body` очищені.
 - Через JS відкрила і закрила вікно Breaking Bad: права межа `main` 1204px з вікном і без нього.
 - Прочитала консоль: помилок немає.
+
+## Feature 5
+
+### Prompt
+
+хочу створити живу сторінку свого додатка на GitHub Pages
+
+### Plan changes
+
+None. Окремого плану не було.
+
+### Changes
+
+- `vite.config.js`: додано `base: '/maze-app/'`. GitHub Pages відкриває сайт у підпапці `/maze-app/`.
+- `.github/workflows/deploy.yml`: workflow запускається після push у `main` або вручну. Він виконує `npm ci`, `npm run lint`, `npm test`, `npm run build` і публікує папку `dist` через `actions/deploy-pages`.
+- Обрано GitHub Actions, а не пакет `gh-pages`, щоб не додавати залежність.
+- Node 22 у workflow, бо Vite 8 потребує Node 20.19+ або 22.12+.
+- Якщо репозиторій перейменують, треба змінити `base`.
+- `VITE_TVMAZE_BASE_URL` у workflow не задано, тому застосунок бере `https://api.tvmaze.com`.
+
+### Checks
+
+- `npm run lint`: без помилок.
+- `npm test`: 51 з 51 тестів пройшли.
+- `npm run build`: шляхи у `dist/index.html` починаються з `/maze-app/`.
+- `vite preview`: `/maze-app/` і `/maze-app/favicon.svg` повертають 200.
+- Workflow на GitHub і живу сторінку в браузері до push не перевіряли.
+
+### Deploy steps
+
+1. На GitHub відкрити репозиторій → **Settings** → **Pages**.
+2. У полі **Source** вибрати **GitHub Actions**.
+3. Зробити push у `main`.
+4. На вкладці **Actions** дочекатися зеленого статусу workflow «Deploy to GitHub Pages».
+5. Відкрити https://shvec-es.github.io/maze-app/.
