@@ -78,3 +78,50 @@ describe('searchShows', () => {
     await expect(searchShows('x')).resolves.toEqual([{ id: 1, name: 'A' }])
   })
 })
+
+describe('fetchShowDetails', () => {
+  it('requests seasons and cast embedded in the show', async () => {
+    const fetchMock = stubFetch({ id: 7, _embedded: { seasons: [], cast: [] } })
+    const { fetchShowDetails } = await loadApi()
+
+    await fetchShowDetails(7)
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://api.tvmaze.com/shows/7?embed[]=seasons&embed[]=cast',
+      expect.anything(),
+    )
+  })
+
+  it('returns the season count and the first 10 cast members', async () => {
+    const cast = Array.from({ length: 12 }, (_, i) => ({
+      person: { id: i, name: `Actor ${i}` },
+      character: { name: `Role ${i}` },
+    }))
+    cast.splice(1, 0, { person: { id: 99, name: '' }, character: { name: 'Nobody' } })
+    cast[2].character = null
+    stubFetch({ id: 7, _embedded: { seasons: [{ id: 1 }, { id: 2 }, { id: 3 }], cast } })
+    const { fetchShowDetails } = await loadApi()
+
+    const details = await fetchShowDetails(7)
+
+    expect(details.seasonsCount).toBe(3)
+    expect(details.cast).toHaveLength(10)
+    expect(details.cast[0]).toEqual({ id: 0, actor: 'Actor 0', character: 'Role 0' })
+    expect(details.cast[1]).toEqual({ id: 1, actor: 'Actor 1', character: null })
+    expect(details.cast.some((member) => member.id === 99)).toBe(false)
+  })
+
+  it('returns empty data when nothing is embedded', async () => {
+    stubFetch({ id: 7 })
+    const { fetchShowDetails } = await loadApi()
+
+    await expect(fetchShowDetails(7)).resolves.toEqual({ seasonsCount: 0, cast: [] })
+  })
+
+  it('rejects when the API responds with an error status', async () => {
+    stubFetch(null, { ok: false, status: 404 })
+    const { fetchShowDetails } = await loadApi()
+
+    await expect(fetchShowDetails(7)).rejects.toThrow('Request failed with status 404')
+  })
+})

@@ -4,6 +4,7 @@ import ErrorMessage from './components/ErrorMessage.jsx'
 import Loader from './components/Loader.jsx'
 import SearchForm from './components/SearchForm.jsx'
 import ShowCard from './components/ShowCard.jsx'
+import ShowModal from './components/ShowModal.jsx'
 import ThemeToggle from './components/ThemeToggle.jsx'
 
 export default function App() {
@@ -13,6 +14,8 @@ export default function App() {
   const [status, setStatus] = useState('loading')
   const [shows, setShows] = useState([])
   const [error, setError] = useState(null)
+  // The show in the modal and the card button that opened it.
+  const [selected, setSelected] = useState(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -59,9 +62,20 @@ export default function App() {
         {status === 'success' && shows.length > 0 && (
           <div className="grid grid-cols-2 gap-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
             {shows.map((show) => (
-              <ShowCard key={show.id} show={show} />
+              <ShowCard
+                key={show.id}
+                show={show}
+                onSelect={(selectedShow, trigger) => setSelected({ show: selectedShow, trigger })}
+              />
             ))}
           </div>
+        )}
+        {selected && (
+          <ShowModal
+            show={selected.show}
+            returnFocusTo={selected.trigger}
+            onClose={() => setSelected(null)}
+          />
         )}
       </main>
     </div>

@@ -226,3 +226,44 @@ it('shows a message when the top-rated list is empty', async () => {
 
   expect(await screen.findByTestId('no-results')).toHaveTextContent('No shows to display.')
 })
+
+describe('Show details', () => {
+  it('opens the details of the clicked show and closes them', async () => {
+    const shows = [makeShow(1, 9), makeShow(2, 8)]
+    const fetchMock = vi.fn((url) => {
+      const body = url.includes('/shows/2?')
+        ? { id: 2, _embedded: { seasons: [{ id: 1 }], cast: [] } }
+        : shows
+      return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(body) })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    render(<App />)
+
+    const cards = await screen.findAllByRole('article')
+    const cardButton = within(cards[1]).getByRole('button', { name: 'Show 2' })
+    // jsdom, like Safari, does not focus a button on click; focus must still return to it.
+    fireEvent.click(cardButton)
+    expect(cardButton).not.toHaveFocus()
+
+    const dialog = screen.getByRole('dialog', { name: 'Show 2' })
+    expect(within(dialog).getByText('2002')).toBeInTheDocument()
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      'https://api.tvmaze.com/shows/2?embed[]=seasons&embed[]=cast',
+      expect.anything(),
+    )
+    await within(dialog).findByText('1')
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(cardButton).toHaveFocus()
+  })
+})
+
+it('names the card button of a show without a title', async () => {
+  mockFetchResponse([makeShow(1, 8, { name: '' })])
+  render(<App />)
+
+  const card = await screen.findByRole('article')
+  expect(within(card).getByRole('button', { name: 'Untitled show' })).toBeInTheDocument()
+})
